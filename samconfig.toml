@@ -1,0 +1,9 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "zayelle-photo-pipeline"
+resolve_s3 = true
+capabilities = ["CAPABILITY_IAM"]
+
+[default.global.parameters]
+region = "ca-central-1"

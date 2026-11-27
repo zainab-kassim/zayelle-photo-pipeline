@@ -125,7 +125,9 @@ npx vercel
 
 > **Heads up:** Vercel's filesystem is read-only, so the API route can't save files to `output/` there. On Vercel, return the WebPs to the browser only, or upload them to S3.
 
-### 4. Deploy the Lambda pipeline to AWS (optional)
+### 4. Deploy the Lambda pipeline to AWS
+
+The pipeline is deployed as the `zayelle-photo-pipeline` stack in `ca-central-1`. The deploy settings are saved in `samconfig.toml`, so after the first deploy `sam build --use-container && sam deploy` is enough.
 
 ```bash
 npm run deploy
@@ -136,11 +138,14 @@ This bundles `src/handler.ts` with esbuild, runs `sam build --use-container`, th
 Then test it:
 
 ```bash
-aws s3 cp samples/red-dress.jpg s3://<OriginalsBucketName>/
-aws s3 ls s3://<ProcessedBucketName>/
+aws s3 cp samples/red-dress.png "s3://<OriginalsBucketName>/test/red dress.png"
+aws s3 ls s3://<ProcessedBucketName>/test/
+aws logs tail /aws/lambda/<ResizeFunctionName> --since 10m
 ```
 
-The bucket names are printed in the deploy outputs.
+The bucket and function names are printed in the deploy outputs. A 1 MB PNG comes back as `red dress-large.webp` (848×1264, 70 KB) and `red dress-thumb.webp` (400×596, 21 KB); the resize takes about 0.7 s in Lambda and uses about 170 MB of memory.
+
+> **SAM can't find Docker?** Newer Docker Desktop versions don't create `/var/run/docker.sock`. Either turn on **Settings → Advanced → Allow the default Docker socket to be used**, or prefix the command with `DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"`.
 
 > **Why `--use-container`?** Sharp ships native binaries. Building on a Mac would install the macOS build, which crashes in Lambda. Building in the Lambda container gets the Linux arm64 binary.
 
