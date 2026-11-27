@@ -51,6 +51,21 @@ export default function Page() {
     write(`loaded ${next.name} · ${kb(next.size)}`);
   }
 
+  function clear() {
+    setFile(null);
+    setPreview(null);
+    setResult(null);
+    setStatus("idle");
+    // reset the input so picking the same file again still fires onChange
+    if (inputRef.current) inputRef.current.value = "";
+    write("cleared · ready for the next photo");
+  }
+
+  function startOver() {
+    clear();
+    inputRef.current?.click();
+  }
+
   async function run() {
     if (!file) return;
     setStatus("processing");
@@ -117,42 +132,57 @@ export default function Page() {
             <span className="dim">{file ? file.type.replace("image/", "").toUpperCase() : "—"}</span>
           </div>
 
-          <button
-            type="button"
-            className={`drop ${dragging ? "is-drag" : ""} ${preview ? "has-file" : ""}`}
-            onClick={() => inputRef.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragging(false);
-              pick(e.dataTransfer.files[0]);
-            }}
-          >
-            <Corners />
-            {preview ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={preview} alt="Selected original" />
-                {status === "processing" && <span className="scan" aria-hidden />}
-              </>
-            ) : (
-              <span className="drop-empty">
-                <span className="upload-icon" aria-hidden>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 15V4" />
-                    <path d="M7.5 8.5 12 4l4.5 4.5" />
-                    <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-                  </svg>
+          <div className="drop-wrap">
+            <button
+              type="button"
+              className={`drop ${dragging ? "is-drag" : ""} ${preview ? "has-file" : ""}`}
+              disabled={status === "processing"}
+              aria-label={preview ? "Replace photo" : "Choose a photo"}
+              onClick={() => inputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                pick(e.dataTransfer.files[0]);
+              }}
+            >
+              <Corners />
+              {preview ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={preview} alt="Selected original" />
+                  {status === "processing" ? (
+                    <span className="scan" aria-hidden />
+                  ) : (
+                    <span className="replace-hint" aria-hidden>
+                      ↺ CLICK OR DROP TO REPLACE
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="drop-empty">
+                  <span className="upload-icon" aria-hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 15V4" />
+                      <path d="M7.5 8.5 12 4l4.5 4.5" />
+                      <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+                    </svg>
+                  </span>
+                  <span>DROP IMAGE OR CLICK TO BROWSE</span>
+                  <span className="dim">JPG · PNG · WEBP · AVIF — max 25 MB</span>
                 </span>
-                <span>DROP IMAGE OR CLICK TO BROWSE</span>
-                <span className="dim">JPG · PNG · WEBP · AVIF · HEIC — max 25 MB</span>
-              </span>
+              )}
+            </button>
+            {preview && status !== "processing" && (
+              <button type="button" className="clear" onClick={clear} aria-label="Remove photo" title="Remove photo">
+                ×
+              </button>
             )}
-          </button>
+          </div>
           <input
             ref={inputRef}
             type="file"
@@ -178,15 +208,22 @@ export default function Page() {
             </div>
           </dl>
 
-          <button
-            type="button"
-            className="run"
-            disabled={!file || status === "processing"}
-            onClick={run}
-          >
-            {status === "processing" ? "PROCESSING…" : "RUN PIPELINE"}
-            <span aria-hidden>→</span>
-          </button>
+          {status === "done" ? (
+            <button type="button" className="run is-again" onClick={startOver}>
+              NEW PHOTO
+              <span aria-hidden>↺</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="run"
+              disabled={!file || status === "processing"}
+              onClick={run}
+            >
+              {status === "processing" ? "PROCESSING…" : "RUN PIPELINE"}
+              <span aria-hidden>→</span>
+            </button>
+          )}
         </div>
 
         <div className="panel">
