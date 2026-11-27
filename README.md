@@ -172,6 +172,16 @@ Defined in [`template.yaml`](template.yaml):
 
 Outputs are written with `Content-Type: image/webp` and a long-lived `Cache-Control` header, ready to sit behind a CDN.
 
+### Credentials and buckets
+
+Cloning this repo doesn't connect you to anyone else's AWS account:
+
+- **No keys or account IDs are in the repo.** `sam deploy` and the AWS CLI use whatever credentials you've set up locally with `aws configure` (stored in `~/.aws/`, outside the project).
+- **Bucket names come from the account doing the deploy.** `template.yaml` builds them as `zayelle-originals-${AWS::AccountId}-${AWS::Region}`, so deploying creates new buckets in your own account, billed to you.
+- **The Lambda reads its output bucket from an environment variable.** `handler.ts` uses `process.env.OUTPUT_BUCKET`, which the template sets to the bucket it just created. Nothing is hardcoded.
+- **Both buckets block all public access.** Even with a bucket's name, nobody can read or write it without credentials for that account.
+- **`.env*` files are gitignored**, so local secrets can't be committed by accident.
+
 ### Cost
 
 At low volume this costs very little: Lambda's always-free allowance covers 1M requests per month, and WebPs are small, so S3 storage stays cheap. To remove everything:
