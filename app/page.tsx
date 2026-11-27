@@ -96,7 +96,7 @@ export default function Page() {
       <header className="topbar">
         <div className="brand">
           <span className="mark" aria-hidden />
-          <span>ZAYELLE</span>
+          <span>BYZAYELLE</span>
           <span className="slash">//</span>
           <span className="dim">PHOTO_PIPELINE</span>
         </div>
@@ -293,7 +293,7 @@ export default function Page() {
 
       <footer className="foot">
         <span>src/resize.ts → src/local.ts · src/handler.ts · app/api/resize</span>
-        <span>ZAYELLE © {new Date().getFullYear()}</span>
+        <span>BYZAYELLE © {new Date().getFullYear()}</span>
       </footer>
     </main>
   );

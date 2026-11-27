@@ -203,5 +203,5 @@ sam delete
 ---
 
 <div align="center">
-<sub>Built for Zayelle</sub>
+<sub>Built for Byzayelle</sub>
 </div>
