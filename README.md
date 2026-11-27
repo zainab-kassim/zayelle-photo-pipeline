@@ -18,7 +18,7 @@ One Sharp resize function, three ways to run it: on your laptop, in a Next.js up
 
 ## Why
 
-Product photos straight off a camera or phone are huge (often 3–10 MB). A storefront doesn't need that. This pipeline turns every original into two web-ready WebP files:
+Product photos straight off a camera or phone are huge (often 3–10 MB). The Byzayelle storefront doesn't need that. This pipeline turns every original into two web-ready WebP files:
 
 | Size    | Width   | Quality | Used for                         |
 | ------- | ------- | ------- | -------------------------------- |
@@ -31,7 +31,7 @@ Images are never upscaled, and EXIF orientation is respected so phone shots don'
 
 ```
                         ┌──────────────────────┐
-  samples/red-dress.jpg │                      │──▶ red-dress-large.webp  (1200w)
+  samples/red-dress.png │                      │──▶ red-dress-large.webp  (1200w)
   ── or ── UI upload  ─▶│   src/resize.ts      │
   ── or ── S3 upload    │   Sharp → WebP ×2    │──▶ red-dress-thumb.webp  (400w)
                         └──────────────────────┘
@@ -42,7 +42,7 @@ The resize logic lives in **one place**, `src/resize.ts`. Everything else is a t
 | Entry point               | Where it runs | Reads from            | Writes to             |
 | ------------------------- | ------------- | --------------------- | --------------------- |
 | `src/local.ts`            | Your laptop   | `samples/`            | `output/`             |
-| `app/api/resize/route.ts` | Next.js dev   | Browser upload        | `output/` + browser   |
+| `app/api/resize/route.ts` | Next.js (local) | Browser upload        | `output/` + browser   |
 | `src/handler.ts`          | AWS Lambda    | Originals S3 bucket   | Processed S3 bucket   |
 
 Because all three call the same function, a photo processed locally comes out exactly the same as one processed in Lambda.
@@ -57,7 +57,7 @@ Because all three call the same function, a photo processed locally comes out ex
                                          photo-thumb.webp
 ```
 
-Originals and outputs live in **separate buckets** so writing the WebPs never re-triggers the function (no infinite loop).
+Originals and outputs live in **separate buckets** so writing the WebPs never re-triggers the function (no infinite loop). Folder paths are kept (`dresses/red.jpg` → `dresses/red-large.webp`), and files that aren't images are skipped.
 
 ## Project structure
 
@@ -76,6 +76,7 @@ zayelle-photo-pipeline/
 ├── samples/               # Your local test photos (git-ignored)
 ├── output/                # Generated WebPs appear here locally (git-ignored)
 ├── template.yaml          # AWS SAM: two buckets + Lambda + S3 trigger
+├── samconfig.toml         # Saved deploy settings (stack name, region)
 ├── package.json           # Dependencies and npm scripts
 ├── tsconfig.json          # TypeScript settings
 └── .gitignore             # Keeps local photos and generated files out of Git
@@ -98,14 +99,14 @@ npm install
 
 ### 1. Run on your laptop
 
-Put a photo in `samples/` (the default is `samples/red-dress.jpg`), then:
+Put a photo in `samples/` (the default is `samples/red-dress.png`), then:
 
 ```bash
-npm run local                        # uses samples/red-dress.jpg
+npm run local                        # uses samples/red-dress.png
 npm run local -- samples/other.jpg   # or any other photo
 ```
 
-The two WebPs are written to `output/`.
+The two WebPs are written to `output/`. JPG, PNG, WebP and AVIF are supported. iPhone HEIC photos aren't (the prebuilt Sharp binaries don't include the HEVC decoder), so export them as JPG first.
 
 ### 2. Run the upload UI
 
@@ -113,27 +114,25 @@ The two WebPs are written to `output/`.
 npm run dev
 ```
 
-Open the URL Next prints (usually http://localhost:3000), drop a photo in, and hit **Run pipeline**. You get a preview, dimensions, file size and % saved for each output, plus a download link. Copies are saved to `output/` as well.
+Open the URL Next prints (usually http://localhost:3000), drop a photo in (up to 25 MB), and hit **Run pipeline**. You get a preview, dimensions, file size and % saved for each output, plus a download link. Copies are saved to `output/` as well.
 
-### 3. Host the UI on Vercel
+To do another photo, click **New photo**, click the **×** on the current one, or drop a new photo onto it.
 
-The upload UI is a standard Next.js app, so it deploys to [Vercel](https://vercel.com) as-is. Import the GitHub repo in the Vercel dashboard; it detects Next.js and needs no extra settings. Or from the terminal:
+The UI is a local tool and isn't hosted anywhere.
 
-```bash
-npx vercel
-```
+### 3. Deploy the Lambda pipeline to AWS
 
-> **Heads up:** Vercel's filesystem is read-only, so the API route can't save files to `output/` there. On Vercel, return the WebPs to the browser only, or upload them to S3.
-
-### 4. Deploy the Lambda pipeline to AWS
-
-The pipeline is deployed as the `zayelle-photo-pipeline` stack in `ca-central-1`. The deploy settings are saved in `samconfig.toml`, so after the first deploy `sam build --use-container && sam deploy` is enough.
+Byzayelle's copy runs privately as the `zayelle-photo-pipeline` stack in `ca-central-1`. To deploy your own (Docker must be running):
 
 ```bash
 npm run deploy
 ```
 
-This bundles `src/handler.ts` with esbuild, runs `sam build --use-container`, then `sam deploy --guided`. The first deploy asks a few questions (stack name, region). Accept the defaults and save them to `samconfig.toml`.
+This bundles `src/handler.ts` with esbuild, runs `sam build --use-container`, then `sam deploy --guided`. The guided deploy asks a few questions, pre-filled from `samconfig.toml` (stack name `zayelle-photo-pipeline`, region `ca-central-1`); change the region if you're elsewhere. After that, redeploying is just:
+
+```bash
+npm run sam:build && sam deploy
+```
 
 Then test it:
 
@@ -195,7 +194,7 @@ sam delete
 ## Tech stack
 
 - **[Sharp](https://sharp.pixelplumbing.com/)**: fast image processing on top of libvips
-- **[Next.js](https://nextjs.org/)** + **React**: upload UI and API route, hosted on **[Vercel](https://vercel.com)**
+- **[Next.js](https://nextjs.org/)** + **React**: local upload UI and API route
 - **[AWS SAM](https://aws.amazon.com/serverless/sam/)**: infrastructure as code for Lambda + S3
 - **[esbuild](https://esbuild.github.io/)**: bundles the Lambda handler
 - **[tsx](https://tsx.is/)**: runs TypeScript directly for local testing
