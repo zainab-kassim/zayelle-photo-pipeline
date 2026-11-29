@@ -59,6 +59,57 @@ Resources:
             Bucket: !Ref OriginalsBucket
             Events: s3:ObjectCreated:*
 
+  # CloudFront serves the processed WebPs to the store. The bucket stays private:
+  # Origin Access Control signs CloudFront's requests, and the bucket policy
+  # below only lets this one distribution read from it.
+  ImagesOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ${AWS::StackName}-images
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  ImagesDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Processed product images
+        HttpVersion: http2and3
+        PriceClass: PriceClass_100 # North America + Europe edges, the cheapest tier
+        Origins:
+          - Id: processed
+            DomainName: !GetAtt ProcessedBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt ImagesOAC.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: processed
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          Compress: false # WebPs are already compressed
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # AWS managed "CachingOptimized"
+
+  ProcessedBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ProcessedBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontRead
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub ${ProcessedBucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${ImagesDistribution}
+
 Outputs:
   OriginalsBucketName:
     Description: Upload photos here
@@ -68,3 +119,6 @@ Outputs:
     Value: !Ref ProcessedBucket
   ResizeFunctionName:
     Value: !Ref ResizeFunction
+  ImagesDomain:
+    Description: Public image URLs are https://<this>/<key>-large.webp
+    Value: !GetAtt ImagesDistribution.DomainName
