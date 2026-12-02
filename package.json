@@ -10,7 +10,7 @@
     "dev": "next dev",
     "local": "tsx src/local.ts",
     "typecheck": "tsc --noEmit",
-    "build:lambda": "esbuild src/handler.ts --bundle --platform=node --target=node22 --external:sharp --external:@aws-sdk/* --outfile=dist/handler.js",
+    "build:lambda": "esbuild src/handler.ts --bundle --platform=node --target=node24 --external:sharp --external:@aws-sdk/* --outfile=dist/handler.js",
     "sam:build": "npm run build:lambda && sam build --use-container",
     "deploy": "npm run sam:build && sam deploy --guided"
   },

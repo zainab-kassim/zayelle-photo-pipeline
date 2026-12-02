@@ -6,7 +6,7 @@
 
 One Sharp resize function, three ways to run it: on your laptop, in a Next.js upload UI, and in AWS Lambda when a photo lands in S3.
 
-![Node](https://img.shields.io/badge/Node-22-339933?logo=nodedotjs&logoColor=white)
+![Node](https://img.shields.io/badge/Node-24-339933?logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![Sharp](https://img.shields.io/badge/Sharp-0.35-99CC00)
@@ -167,7 +167,7 @@ Defined in [`template.yaml`](template.yaml):
 | ------------------ | ---------------- | -------------------------------------------------------- |
 | `OriginalsBucket`  | S3 bucket        | Private. `ObjectCreated` events trigger the function     |
 | `ProcessedBucket`  | S3 bucket        | Private. Receives `*-large.webp` and `*-thumb.webp`      |
-| `ResizeFunction`   | Lambda (Node 22) | arm64, 1024 MB, 30 s timeout. Read originals, write processed |
+| `ResizeFunction`   | Lambda (Node 24) | arm64, 1024 MB, 30 s timeout. Read originals, write processed |
 
 Outputs are written with `Content-Type: image/webp` and a long-lived `Cache-Control` header, ready to sit behind a CDN.
 
